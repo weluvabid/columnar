@@ -12,8 +12,6 @@ These are the latest results from the local runs shared for this release. The be
 
 At 10M rows, the fused Columnar query completes in 29.67 ms. The materialized typed-array pipeline takes 190.91 ms, while the hand-written loop takes 21.24 ms.
 
-The loop is a focused implementation of this one operation. It gives the application direct control over every step, and the application owns that implementation as requirements evolve. Columnar provides a reusable query layer: predicates, null handling, aggregation and execution are expressed once and handled by the engine. The point is to give application code that higher-level option without asking every caller to write and maintain a specialised loop.
-
 ### Heap delta reported by the runner
 
 |       Rows | Columnar fused | Hand-written typed-array loop | Typed-array filter + reduce | Object filter + reduce |

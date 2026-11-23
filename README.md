@@ -8,6 +8,8 @@ I wanted a way to keep the convenience of working with composable data operation
 
 **A typed-array-native data processing engine for JavaScript and TypeScript.**
 
+[Try the StackBlitz playground](https://stackblitz.com/edit/columnar?file=index.js) to explore the query API with a large dataset and streaming aggregation.
+
 Columnar keeps tabular data in contiguous typed-array buffers, compiles predicates once per execution, and runs filtered aggregations in a fused traversal. It is designed for application workloads that need fast in-process analytics without converting every row into an intermediate object.
 
 ```ts
@@ -203,8 +205,6 @@ pnpm bench -- --large
 ```
 
 `pnpm check` runs type checking, ESLint, Prettier validation, tests, and the package build. The benchmark compares Columnar's fused query with a hand-written typed-array loop and materializing JavaScript pipelines. The loop is a useful workload-specific reference; Columnar provides the reusable query model around filtering, null handling, aggregation and streaming. Run comparisons on the same machine and Node.js version.
-
-Each example can be opened as a StackBlitz project after `@columnar-js/core` is published to npm.
 
 ## License
 

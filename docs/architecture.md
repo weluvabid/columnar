@@ -1,6 +1,6 @@
 # Architecture
 
-Columnar keeps the public query API small and does the repetitive execution work underneath it. A query is built from a table, predicates and an aggregate specification. Before the row loop starts, the engine resolves the referenced columns and compiles the predicate and aggregate plans.
+Columnar keeps the public query API small and does the repetitive execution work underneath it. A query is built from a table, predicates, and an aggregate specification. Before the row loop starts, the engine resolves the referenced columns and compiles the predicate and aggregate plans.
 
 ## Runtime path
 
@@ -28,7 +28,7 @@ Public API
 - `expressions/` defines predicate expressions and compiles them into execution plans.
 - `execution/` runs queries. Aggregate expressions, shared state, single-aggregate execution and streaming execution live in separate modules.
 
-Each module owns one part of the data path. The execution loops stay specialised where that keeps the hot path simple.
+Each module owns one part of the data path. Execution loops stay specialized, which keeps the hot path simple.
 
 ## Storage
 
@@ -43,7 +43,7 @@ Each module owns one part of the data path. The execution loops stay specialised
 
 A filtered aggregate compiles predicates and binds aggregate columns once. It then traverses the source rows, evaluates predicates and updates aggregate state directly. It doesn't build a filtered table or intermediate row objects.
 
-The query API currently covers filtering, projection and aggregation. These operations are designed to compose without making callers manage the underlying buffers and execution plans themselves.
+The query API currently covers filtering, projection and aggregation. Operations compose without requiring callers to manage underlying buffers or execution plans.
 
 ## Numerical algorithms
 
@@ -52,7 +52,7 @@ The query API currently covers filtering, projection and aggregation. These oper
 - `variance`: Welford's one-pass algorithm, with population and sample finalization.
 - `min` / `max`: one-pass comparisons.
 
-Null values are skipped by numeric aggregates. `count()` counts qualifying rows; `count(column)` counts qualifying non-null values.
+Numeric aggregates skip `null` values. `count()` counts qualifying rows; `count(column)` counts qualifying non-null values.
 
 ## Streaming
 

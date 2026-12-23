@@ -2,7 +2,7 @@
 
 ## Predicates
 
-`col(name)` creates an immutable expression node. Expressions compose through `and`, `or` and `not`. Before execution, the engine resolves referenced columns and compiles the expression into a row predicate.
+`col(name)` creates an immutable expression node. Expressions compose through `and`, `or`, and `not`. Before execution, the engine resolves referenced columns and compiles the expression into a row predicate.
 
 Consecutive `and` nodes containing numeric comparisons and null checks can be flattened into a compact plan. The plan stores operator opcodes in a `Uint8Array`, comparison operands in a `Float64Array` and references to the bound column buffers. `or` and `not` use the general compiled-predicate path, preserving their grouping and short-circuit behaviour.
 
@@ -26,7 +26,7 @@ Abort signals are checked before execution and periodically during long synchron
 
 ## Selection
 
-Filtered queries sample the first 1,024 rows to estimate selectivity, allocate a compact row-index buffer with 12.5% headroom, then grow geometrically if the sample underestimates later matches. This keeps the index buffer smaller for sparse results. The advanced benchmark reports the capacity and timing against a full-index reference.
+Filtered queries sample an initial portion of the input to estimate selectivity, allocate a compact row-index buffer, and grow it when later matches exceed the estimate. This keeps the index buffer smaller for sparse results. The advanced benchmark reports capacity and execution time against a full-index reference.
 
 ## Output
 

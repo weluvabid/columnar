@@ -1,8 +1,6 @@
 # Why Columnar?
 
-I built Columnar because I’ve always been a little uneasy about what happens underneath seemingly simple data operations. Whenever I see a pipeline chaining filter, map and reduce, I find myself thinking about how many times we’re traversing the same data and how many intermediate arrays we’re creating along the way. For small datasets, that’s rarely a problem. The code is readable, it works, and there’s no reason to overthink it. But scale changes things. When you’re processing millions of values, particularly in a browser where you still want to maintain a smooth 60 FPS experience, those repeated passes and allocations start to matter.
-
-I wanted a way to keep the convenience of working with composable data operations without making every developer worry about how they’re executed.
+JavaScript data pipelines often traverse the same data multiple times and allocate intermediate arrays. At larger dataset sizes, these costs become significant—especially in browser apps with strict responsiveness targets.
 
 # What is Columnar?
 
@@ -49,11 +47,9 @@ console.log(result);
 
 ## Why Columnar
 
-A hand-written loop is a good choice when an operation is fixed and the application needs direct control over every step. It can be very lean, but the application also owns the predicate logic, null handling, aggregation rules, composition and ongoing maintenance.
+A hand-written loop is a good choice when an operation is fixed, and the application needs direct control over every step. It can be very lean, but the application also owns the predicate logic, null handling, aggregation rules, composition, and ongoing maintenance.
 
-Columnar gives that work a reusable home. Describe the operation with predicates and aggregate expressions; the engine binds the columns, chooses an execution path and runs the work over the underlying buffers. Your application stays focused on what the data means instead of rebuilding the mechanics for every query.
-
-The goal isn't to replace hand-written loops. It's to make efficient, composable data operations practical without making every caller write a small execution engine.
+Columnar gives that work a reusable home. Describe the operation with predicates and aggregate expressions; the engine binds the columns, chooses an execution path, and runs the work over the underlying buffers. Your application stays focused on what the data means instead of rebuilding the mechanics for every query.
 
 ## Install
 
@@ -88,7 +84,7 @@ const dataset = table([
 ]);
 ```
 
-Numeric arrays become `Float64Array` columns, booleans become byte columns, and strings become dictionary-encoded columns. `null` and `undefined` values are represented by a validity bitmap. A column containing only null values is represented as a nullable numeric column.
+Numeric arrays become `Float64Array` columns, booleans become byte columns, and strings become dictionary-encoded columns. Represents `null` and `undefined` values with a validity bitmap. A column containing only null values is represented as a nullable numeric column.
 
 ## Queries
 
@@ -204,7 +200,7 @@ pnpm bench
 pnpm bench -- --large
 ```
 
-`pnpm check` runs type checking, ESLint, Prettier validation, tests, and the package build. The benchmark compares Columnar's fused query with a hand-written typed-array loop and materializing JavaScript pipelines. The loop is a useful workload-specific reference; Columnar provides the reusable query model around filtering, null handling, aggregation and streaming. Run comparisons on the same machine and Node.js version.
+`pnpm check` runs type checking, ESLint, Prettier validation, tests, and the package build. See [Benchmark methodology](docs/benchmark-methodology.md) for workload definitions and measurement details.
 
 ## License
 

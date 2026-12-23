@@ -23,7 +23,7 @@ Queries read the input buffers during execution. Keep shared input buffers stabl
 - `Table.fromColumns` retains typed-array buffers.
 - `Table.fromRows` allocates typed column buffers and converts row values once. Type inference and validity detection share the ingestion pass.
 - `select` creates a new table/schema view and reuses selected column objects.
-- `filter().execute()` samples the first 1,024 rows, sizes a row-index buffer with 12.5% headroom and grows it geometrically when needed. Output columns are compact. A selection allocates an output validity bitmap only when the selected rows include nulls.
+- `filter().execute()` allocates a row-index buffer for matching rows and grows it when the initial capacity is insufficient. Output columns are compact. A selection allocates an output validity bitmap only when the selected rows include nulls.
 - `aggregateStream` reuses aggregate-plan objects across chunks and refreshes chunk-local typed-array references and predicate bindings.
 - `aggregate().execute()` allocates aggregate state and result fields, not intermediate tables.
 - `aggregateStream` retains aggregate state and the current producer-supplied chunk.

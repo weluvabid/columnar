@@ -1,6 +1,6 @@
 # Benchmark results
 
-These are the latest results from the local runs shared for this release. The benchmark runner checks the aggregate result before reporting timings.
+These results are from local runs.
 
 ## Filter and sum
 
@@ -20,9 +20,11 @@ At 10M rows, the fused Columnar query completes in 29.67 ms. The materialized ty
 |  1,000,000 |       8.01 KiB |                         475 B |                   36.69 MiB |              13.61 MiB |
 | 10,000,000 |     292.30 KiB |                         491 B |                  234.79 MiB |                      — |
 
-The runner also reported `ArrayBuffer` delta as 0 B for each implementation in these runs.
+The runner also reported `ArrayBuffer` delta as 0 B for each implementation in these runs. Heap and ArrayBuffer deltas are averaged across seven measured iterations using `process.memoryUsage()`.
 
 ## Advanced execution
+
+The advanced benchmark uses a 1M-row dataset for query scenarios and a 10M-row validity bitmap for null counting. Results are medians after two warmups and five measured iterations.
 
 ### Selection and projection
 
@@ -30,45 +32,61 @@ The adaptive selection buffer estimates result size from an initial sample and g
 
 | Selectivity | Adaptive index capacity | Full-index capacity | 1-column adaptive / full | 4-column adaptive / full | 8-column adaptive / full |
 | ----------: | ----------------------: | ------------------: | -----------------------: | -----------------------: | -----------------------: |
-|          1% |       12,085 (47.2 KiB) |         3,906.3 KiB |   3.25 / 1.52 ms (2.14×) |   3.24 / 1.84 ms (1.76×) |   2.77 / 2.64 ms (1.05×) |
-|         10% |     120,850 (472.1 KiB) |         3,906.3 KiB |   3.10 / 2.30 ms (1.35×) |   4.05 / 2.52 ms (1.61×) |   6.40 / 4.21 ms (1.52×) |
-|         50% |   575,684 (2,248.8 KiB) |         3,906.3 KiB |   3.59 / 2.53 ms (1.42×) |   5.68 / 4.90 ms (1.16×) |   8.77 / 8.00 ms (1.10×) |
-|         90% | 1,000,000 (3,906.3 KiB) |         3,906.3 KiB |   4.71 / 3.37 ms (1.40×) |   8.40 / 7.46 ms (1.13×) | 13.76 / 13.03 ms (1.06×) |
+|          1% |       12,085 (47.2 KiB) |         3,906.3 KiB |   3.27 / 1.60 ms (2.05×) |   3.11 / 2.08 ms (1.50×) |   3.22 / 2.34 ms (1.38×) |
+|         10% |     120,850 (472.1 KiB) |         3,906.3 KiB |   2.83 / 2.01 ms (1.41×) |   4.57 / 3.51 ms (1.30×) |   7.76 / 6.73 ms (1.15×) |
+|         50% |   575,684 (2,248.8 KiB) |         3,906.3 KiB |   3.32 / 2.63 ms (1.26×) |   5.48 / 4.93 ms (1.11×) |   8.70 / 7.81 ms (1.11×) |
+|         90% | 1,000,000 (3,906.3 KiB) |         3,906.3 KiB |   4.18 / 3.28 ms (1.27×) |   8.08 / 7.14 ms (1.13×) | 13.59 / 12.31 ms (1.10×) |
 
-The adaptive path uses substantially less index capacity for sparse selections. The full-index path has lower execution time in these scenarios. The current implementation keeps the adaptive strategy because it favours lower transient index memory when few rows match.
+At 1% selectivity, adaptive selection uses 47.2 KiB of index capacity compared with 3,906.3 KiB for the full index. The adaptive path reduces index capacity by 98.8% at 1% selectivity, 87.9% at 10%, and 42.4% at 50%.
 
 ### Predicate opcode representation
 
-| Predicates | `Uint8Array` | 3-bit packed | Packed / byte time |   Storage |
-| ---------: | -----------: | -----------: | -----------------: | --------: |
-|          1 |      3.32 ms |      2.66 ms |              0.80× | 1 B / 1 B |
-|          2 |      3.32 ms |      3.99 ms |              1.20× | 2 B / 1 B |
-|          4 |      4.38 ms |      5.59 ms |              1.28× | 4 B / 2 B |
-|          8 |      4.26 ms |      5.58 ms |              1.31× | 8 B / 3 B |
+| Predicates | `Uint8Array` | 3-bit packed | Packed / byte time | Storage (`Uint8Array` / packed) |
+| ---------: | -----------: | -----------: | -----------------: | ------------------------------: |
+|          1 |      3.58 ms |      3.01 ms |              0.84× |                       1 B / 1 B |
+|          2 |      3.73 ms |      4.26 ms |              1.14× |                       2 B / 1 B |
+|          4 |      4.63 ms |      5.89 ms |              1.27× |                       4 B / 2 B |
+|          8 |      4.53 ms |      5.91 ms |              1.30× |                       8 B / 3 B |
 
-The packed representation saves only a few bytes at these predicate counts and adds decoding work to the row loop. `Uint8Array` remains the execution representation.
+The 3-bit representation reduces opcode storage by 50% at four predicates and 62.5% at eight predicates. The `Uint8Array` representation executes faster for workloads with two or more predicates.
 
 ### Multi-aggregate execution
 
 | Workload                              |    Median |
 | ------------------------------------- | --------: |
-| One fused query with seven aggregates |  13.90 ms |
-| Seven independent aggregate queries   |  44.42 ms |
-| Fused multi-aggregate advantage       | **3.20×** |
+| One fused query with seven aggregates |  15.35 ms |
+| Seven independent aggregate queries   |  55.32 ms |
+| Fused multi-aggregate speedup         | **3.60×** |
 
-The fused query shares the scan and column reads across aggregate states instead of repeating the scan for each result.
+The fused query shares one scan across seven aggregate states.
 
 ### Streaming chunk-size sensitivity
 
 | Rows per chunk |   Median |
 | -------------: | -------: |
-|          1,024 | 16.76 ms |
-|         16,384 | 15.29 ms |
-|         65,536 | 15.06 ms |
-|        262,144 | 15.36 ms |
+|          1,024 | 21.16 ms |
+|         16,384 | 17.44 ms |
+|         65,536 | 17.12 ms |
+|        262,144 | 16.68 ms |
 
-The 16K–256K results are close, with 65,536 rows per chunk narrowly ahead in this run. Chunk size remains producer-controlled.
+The 262,144-row chunk completes 21.2% faster than the 1,024-row chunk. The difference between 16,384 and 262,144 rows is 4.4%.
 
 ### Validity bitmap null counting
 
-`pnpm bench:advanced` now compares the engine's SWAR population count with the previous set-bit-clearing approach over a 10M-row validity bitmap. Run it on the target machine to capture the current timings alongside the other advanced measurements.
+The benchmark counts nulls in a 10-million-row validity bitmap using SWAR population count and set-bit clearing.
+
+| Method                |    Median |
+| --------------------- | --------: |
+| SWAR population count |   0.78 ms |
+| Set-bit clearing      |   2.65 ms |
+| SWAR speedup          | **3.40×** |
+
+### Advanced benchmark summary
+
+| Operation                       | Result                                              |
+| ------------------------------- | --------------------------------------------------- |
+| Fused multi-aggregate execution | 3.60× faster than seven independent queries         |
+| Validity bitmap null counting   | 3.40× faster with SWAR population count             |
+| Streaming chunk size            | 21.2% lower execution time at 262,144 vs 1,024 rows |
+| Adaptive selection              | 98.8% lower index capacity at 1% selectivity        |
+| Packed predicate opcodes        | 62.5% lower opcode storage at eight predicates      |

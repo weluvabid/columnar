@@ -9,9 +9,9 @@ The main benchmark runs the same filter-and-sum workload through four implementa
 3. A typed-array pipeline using `filter` and `reduce`, with an intermediate result.
 4. An object-array `filter` and `reduce` pipeline for datasets up to 1M rows.
 
-Each implementation gets three warmups and seven measured iterations. The median duration is reported, and the runner checks that the results agree before printing timings. Heap and ArrayBuffer deltas are sampled around each operation; `node --expose-gc` requests a collection before each sample.
+Each implementation gets three warmups and seven measured iterations. Reports median duration after verifying result agreement before printing timings. Heap and ArrayBuffer deltas are sampled around each operation; `node --expose-gc` requests a collection before each sample.
 
-The hand-written loop is useful as a direct, workload-specific reference. It also puts the loop, null handling, composition and maintenance of that operation in the application. Columnar gives those operations a reusable query model, so application code can describe what it needs while the engine handles the execution path.
+The hand-written loop is a workload-specific reference. Columnar provides composable predicates, null handling, aggregation and streaming through a reusable query API.
 
 ## Advanced execution benchmarks
 
